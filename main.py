@@ -19,7 +19,7 @@ app.add_middleware(
 )
 
 
-# --- NUEVA CONEXIÓN A LA BASE DE DATOS EN LA NUBE ---
+# --- CONEXIÓN A LA BASE DE DATOS EN LA NUBE ---
 DATABASE_URL = "postgresql://neondb_owner:npg_5xeVZa6qEDJY@ep-delicate-voice-acylz3cw-pooler.sa-east-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
 
 def obtener_conexion():
@@ -37,6 +37,13 @@ class AccesorioRequest(BaseModel):
     marca_modelo: str
     cantidad: int
     ubicacion: str
+    usuario_nombre: str
+
+class UbicacionRequest(BaseModel):
+    ubicacion: str
+
+class EstadoRequest(BaseModel):
+    estado: str
     usuario_nombre: str
 
 @app.get("/")
@@ -57,17 +64,15 @@ def probar_db():
 def login(datos: LoginRequest):
     conn = obtener_conexion()
     cursor = conn.cursor()
-    # Buscamos si el correo y la contraseña coinciden en la tabla Usuarios
-    cursor.execute(
-        "SELECT id, nombre, rol FROM Usuarios WHERE email = %s AND password_hash = %s",
-        (datos.email, datos.password)
-    )
+    # Buscamos si el correo y la contraseña coinciden, y pedimos el rol
+    cursor.execute("SELECT nombre, rol FROM Usuarios WHERE email = %s AND password_hash = %s", 
+                   (datos.email, datos.password))
     usuario = cursor.fetchone()
     cursor.close()
     conn.close()
     
     if usuario:
-        return usuario # Retorna el id, nombre y rol del usuario logueado
+        return {"nombre": usuario["nombre"], "rol": usuario["rol"]}
     else:
         raise HTTPException(status_code=401, detail="Credenciales incorrectas")
 
@@ -120,10 +125,7 @@ def guardar_accesorio(datos: AccesorioRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
     
-class UbicacionRequest(BaseModel):
-    ubicacion: str
-
-# --- NUEVO: RUTA PARA ELIMINAR UN ACCESORIO DE LA BASE DE DATOS ---
+# --- RUTA PARA ELIMINAR UN ACCESORIO DE LA BASE DE DATOS ---
 @app.delete("/api/accesorios/{codigo}")
 def eliminar_accesorio(codigo: str):
     try:
@@ -138,7 +140,7 @@ def eliminar_accesorio(codigo: str):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-# --- NUEVO: RUTA PARA MODIFICAR LA UBICACIÓN DE UN ACCESORIO ---
+# --- RUTA PARA MODIFICAR LA UBICACIÓN DE UN ACCESORIO ---
 @app.put("/api/accesorios/{codigo}/ubicacion")
 def actualizar_ubicacion(codigo: str, datos: UbicacionRequest):
     try:
@@ -156,19 +158,19 @@ def actualizar_ubicacion(codigo: str, datos: UbicacionRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-# --- NUEVO: RUTA PARA CALCULAR EN TIEMPO REAL LOS KPIS DE TRAZABILIDAD ---
+# --- RUTA PARA CALCULAR EN TIEMPO REAL LOS KPIS DE TRAZABILIDAD (FUSIONADA) ---
 @app.get("/api/kpis/graficos")
 def obtener_datos_graficos():
     try:
         conn = obtener_conexion()
         cursor = conn.cursor()
 
-        # 1. Indicadores Generales
+        # 1. Indicadores Generales (Corregido: Usa AVG y SUM condicional correctamente)
         cursor.execute("""
             SELECT 
                 COALESCE(AVG(nivel_criticidad), 0) as criticidad_global,
                 COALESCE(SUM(CASE WHEN estado = 'Inoperativo' THEN 1 ELSE 0 END) * 100.0 / NULLIF(COUNT(*), 0), 0) as inoperatividad_global
-            FROM Accesorios;
+            FROM Accesorios
         """)
         general = cursor.fetchone()
 
@@ -185,7 +187,7 @@ def obtener_datos_graficos():
         """)
         datos_uci = cursor.fetchall()
 
-        # 3. NUEVO: Cálculo matemático del MTTR real (promedio en horas)
+        # 3. Cálculo matemático del MTTR real en horas (Lógica original de ingeniería conservada)
         cursor.execute("""
             SELECT COALESCE(EXTRACT(EPOCH FROM AVG(fecha_fin - fecha_inicio))/3600.0, 0) as mttr_horas
             FROM Historial_Eventos
@@ -197,23 +199,20 @@ def obtener_datos_graficos():
         cursor.close()
         conn.close()
 
+        # Empaquetamos todo de manera limpia
         return {
             "general": {
-                "criticidad": float(general["criticidad_global"]),
-                "inoperatividad": float(general["inoperatividad_global"]),
-                "tasa_fallas": 12.5, # Este lo automatizaremos después
-                "mttr": mttr_real    # <--- AHORA EL MTTR ES REAL
+                "criticidad": round(float(general["criticidad_global"]), 1),
+                "inoperatividad": round(float(general["inoperatividad_global"]), 1),
+                "tasa_fallas": 12.5, # Placeholder para futuras expansiones
+                "mttr": mttr_real    
             },
             "uci": datos_uci
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
     
-# --- NUEVO: MODELO Y RUTA PARA CAMBIAR EL ESTADO (OPERATIVIDAD) ---
-class EstadoRequest(BaseModel):
-    estado: str
-    usuario_nombre: str
-
+# --- RUTA PARA CAMBIAR EL ESTADO (OPERATIVIDAD Y EVENTOS) ---
 @app.put("/api/accesorios/{codigo}/estado")
 def actualizar_estado(codigo: str, datos: EstadoRequest):
     try:
