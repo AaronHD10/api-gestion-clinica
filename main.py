@@ -148,6 +148,7 @@ def editar_accesorio_general(codigo: str, datos: EditarAccesorioRequest):
     except Exception as e:
         raise HTTPException(status_code=400, detail="Error al actualizar. Posible código duplicado.")
 
+# --- RUTA DE KPIS ACTUALIZADA CON LOS 6 INDICADORES DE EVIDENCIA CRÍTICA ---
 @app.get("/api/kpis/graficos")
 def obtener_datos_graficos(ubicacion: str = "Todas", tipo: str = "Todos", codigo: str = ""):
     try:
@@ -176,31 +177,48 @@ def obtener_datos_graficos(ubicacion: str = "Todas", tipo: str = "Todos", codigo
         filtro_acc_sql = "WHERE " + " AND ".join(where_acc) if where_acc else ""
         filtro_hist_sql = " AND " + " AND ".join(where_hist) if where_hist else ""
 
+        # 1. Base Stats (Para la Evidencia Crítica)
         cursor.execute(f"""
             SELECT 
-                COALESCE(AVG(nivel_criticidad), 0) as criticidad_global,
-                COALESCE(SUM(CASE WHEN estado = 'Inoperativo' THEN 1 ELSE 0 END) * 100.0 / NULLIF(COUNT(*), 0), 0) as inoperatividad_global,
-                COUNT(*) as total_equipos
+                COUNT(*) as total_equipos,
+                COALESCE(SUM(CASE WHEN estado = 'Inoperativo' THEN 1 ELSE 0 END), 0) as inoperativos,
+                COALESCE(SUM(CASE WHEN estado = 'En uso' THEN 1 ELSE 0 END), 0) as en_uso,
+                COALESCE(SUM(CASE WHEN estado = 'Almacén' THEN 1 ELSE 0 END), 0) as en_almacen,
+                COALESCE(AVG(nivel_criticidad), 0) as criticidad_global
             FROM Accesorios {filtro_acc_sql}
         """, tuple(params))
-        general = cursor.fetchone()
-        total_equipos = general["total_equipos"]
+        base_stats = cursor.fetchone()
 
+        total = base_stats["total_equipos"]
+        inop = base_stats["inoperativos"]
+        en_uso = base_stats["en_uso"]
+        almacen = base_stats["en_almacen"]
+        crit = base_stats["criticidad_global"]
+
+        # 2. Historial Stats (Fallas y MTTR)
         cursor.execute(f"""
-            SELECT COUNT(h.id) as total_fallas 
+            SELECT 
+                COUNT(h.id) as total_fallas,
+                COALESCE(EXTRACT(EPOCH FROM AVG(h.fecha_fin - h.fecha_inicio))/3600.0, 0) as mttr_horas
             FROM Historial_Eventos h JOIN Accesorios a ON h.accesorio_id = a.id
             WHERE h.tipo_evento = 'Falla Reportada' {filtro_hist_sql}
         """, tuple(params))
-        fallas = cursor.fetchone()
-        tasa_fallas = (fallas["total_fallas"] / total_equipos * 100) if total_equipos > 0 else 0
+        hist_stats = cursor.fetchone()
+        
+        fallas = hist_stats["total_fallas"]
+        mttr_real = hist_stats["mttr_horas"]
 
-        cursor.execute(f"""
-            SELECT COALESCE(EXTRACT(EPOCH FROM AVG(h.fecha_fin - h.fecha_inicio))/3600.0, 0) as mttr_horas
-            FROM Historial_Eventos h JOIN Accesorios a ON h.accesorio_id = a.id
-            WHERE h.tipo_evento = 'Falla Reportada' AND h.fecha_fin IS NOT NULL {filtro_hist_sql}
-        """, tuple(params))
-        mttr_real = round(float(cursor.fetchone()['mttr_horas']), 2)
+        # === CÁLCULOS DE EVIDENCIA CRÍTICA MATEMÁTICOS ===
+        pct_inoperativos = (inop / total * 100) if total > 0 else 0
+        rotacion_pct = (en_uso / total * 100) if total > 0 else 0
+        
+        # Cobertura: Si hay fallas, estimamos las fallas por día (asumiendo 30 días base de operación). 
+        fallas_por_dia = (fallas / 30.0) if fallas > 0 else 0.033 # Por defecto asume 1 falla al mes para no dar error
+        cobertura_dias = almacen / fallas_por_dia
+        
+        tasa_obsolescencia = (almacen / total * 100) if total > 0 else 0
 
+        # 3. Desglose Analítico por Categoría (Gráfico Inferior)
         columna_agrupacion = "tipo" if ubicacion != "Todas" else "ubicacion"
         cursor.execute(f"""
             SELECT {columna_agrupacion} as categoria,
@@ -213,13 +231,23 @@ def obtener_datos_graficos(ubicacion: str = "Todas", tipo: str = "Todos", codigo
         cursor.close()
         conn.close()
 
+        tasa_fallas_general = (fallas / total * 100) if total > 0 else 0
+
         return {
             "general": {
-                "criticidad": round(float(general["criticidad_global"]), 1),
-                "inoperatividad": round(float(general["inoperatividad_global"]), 1),
-                "tasa_fallas": round(tasa_fallas, 1),
-                "mttr": mttr_real, 
+                "criticidad": round(float(crit), 1),
+                "inoperatividad": round(pct_inoperativos, 1),
+                "tasa_fallas": round(tasa_fallas_general, 1),
+                "mttr": round(float(mttr_real), 1), 
                 "vida_util": 0 
+            },
+            "evidencia": {
+                "inoperativos_pct": round(pct_inoperativos, 1),
+                "mttr_horas": round(float(mttr_real), 1),
+                "rotacion_pct": round(rotacion_pct, 1),
+                "cobertura_dias": round(cobertura_dias, 0),
+                "obsolescencia_pct": round(tasa_obsolescencia, 1),
+                "criticidad_idx": round(float(crit), 1)
             },
             "desglose": kpis_desglose, 
             "agrupado_por": columna_agrupacion
@@ -264,7 +292,6 @@ def actualizar_estado(codigo: str, datos: EstadoRequest):
 CARPETA_ALMACENAMIENTO = "reportes_firmados"
 os.makedirs(CARPETA_ALMACENAMIENTO, exist_ok=True)
 
-# --- NUEVA LÓGICA DE SUBIDA CON CLASIFICACIÓN ---
 @app.post("/api/reportes/subir")
 async def subir_reporte_externo(
     file: UploadFile = File(...), 
@@ -302,7 +329,6 @@ async def subir_reporte_externo(
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-# --- NUEVA LÓGICA DE LISTADO DE REPORTES CON FILTRO DE SEGURIDAD ---
 @app.get("/api/reportes")
 def listar_reportes(ubicacion_usuario: str = "Todas", nivel: int = 3):
     try:
@@ -317,7 +343,6 @@ def listar_reportes(ubicacion_usuario: str = "Todas", nivel: int = 3):
         """
         params = []
 
-        # Si el usuario es nivel bajo, solo ve los reportes de su área o los generales
         if nivel <= 1 and ubicacion_usuario != "Todas":
             query += " WHERE r.ubicacion = %s OR r.ubicacion = 'Todas'"
             params.append(ubicacion_usuario)
@@ -349,32 +374,28 @@ def descargar_reporte(reporte_id: int):
         raise HTTPException(status_code=404, detail="Archivo físico no existe")
 
     return FileResponse(path=ruta_archivo, filename=reporte["nombre_original"])
-    
- # --- NUEVO: RUTA PARA ELIMINAR UN REPORTE (DB Y ARCHIVO FÍSICO) ---
+
 @app.delete("/api/reportes/{reporte_id}")
 def eliminar_reporte(reporte_id: int):
     try:
         conn = obtener_conexion()
         cursor = conn.cursor()
         
-        # 1. Buscamos cómo se llama el archivo físicamente en el disco
         cursor.execute("SELECT nombre_guardado FROM Reportes_Guardados WHERE id = %s", (reporte_id,))
         reporte = cursor.fetchone()
         
         if not reporte:
             raise HTTPException(status_code=404, detail="Reporte no encontrado")
 
-        # 2. Lo borramos de la Base de Datos
         cursor.execute("DELETE FROM Reportes_Guardados WHERE id = %s", (reporte_id,))
         conn.commit()
         cursor.close()
         conn.close()
 
-        # 3. Lo borramos de la carpeta del servidor
         ruta_archivo = os.path.join(CARPETA_ALMACENAMIENTO, reporte["nombre_guardado"])
         if os.path.exists(ruta_archivo):
             os.remove(ruta_archivo)
 
-        return {"estado": "Éxito", "mensaje": "Reporte y archivo físico eliminados"}
+        return {"estado": "Éxito", "mensaje": "Reporte eliminado"}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
