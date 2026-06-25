@@ -167,49 +167,58 @@ def obtener_datos_graficos():
         conn = obtener_conexion()
         cursor = conn.cursor()
 
-        # 1. Indicadores Generales (Corregido: Usa AVG y SUM condicional correctamente)
+        # 1. Criticidad e Inoperatividad Global (Depende de los equipos registrados)
         cursor.execute("""
             SELECT 
                 COALESCE(AVG(nivel_criticidad), 0) as criticidad_global,
-                COALESCE(SUM(CASE WHEN estado = 'Inoperativo' THEN 1 ELSE 0 END) * 100.0 / NULLIF(COUNT(*), 0), 0) as inoperatividad_global
+                COALESCE(SUM(CASE WHEN estado = 'Inoperativo' THEN 1 ELSE 0 END) * 100.0 / NULLIF(COUNT(*), 0), 0) as inoperatividad_global,
+                COUNT(*) as total_equipos
             FROM Accesorios
         """)
         general = cursor.fetchone()
+        total_equipos = general["total_equipos"]
 
-        # 2. Desglose detallado por tipo DENTRO de la UPSS: UCI
+        # 2. Tasa de Fallas Real (Total de fallas históricas / Total de equipos * 100)
         cursor.execute("""
-            SELECT 
-                tipo,
-                COUNT(*) as cantidad_total,
-                COALESCE(AVG(nivel_criticidad), 70) as promedio_criticidad,
-                COALESCE(SUM(CASE WHEN estado = 'Inoperativo' THEN 1 ELSE 0 END) * 100.0 / NULLIF(COUNT(*), 0), 0) as porc_inoperativos
-            FROM Accesorios 
-            WHERE UPPER(TRIM(ubicacion)) = 'UCI'
-            GROUP BY tipo;
+            SELECT COUNT(*) as total_fallas 
+            FROM Historial_Eventos 
+            WHERE tipo_evento = 'Falla Reportada'
         """)
-        datos_uci = cursor.fetchall()
+        fallas = cursor.fetchone()
+        tasa_fallas = (fallas["total_fallas"] / total_equipos * 100) if total_equipos > 0 else 0
 
-        # 3. Cálculo matemático del MTTR real en horas (Lógica original de ingeniería conservada)
+        # 3. MTTR Real (Cronómetro exacto entre que se reporta inoperativo y vuelve a estar en uso/almacén)
         cursor.execute("""
             SELECT COALESCE(EXTRACT(EPOCH FROM AVG(fecha_fin - fecha_inicio))/3600.0, 0) as mttr_horas
             FROM Historial_Eventos
             WHERE tipo_evento = 'Falla Reportada' AND fecha_fin IS NOT NULL;
         """)
-        mttr_data = cursor.fetchone()
-        mttr_real = round(float(mttr_data['mttr_horas']), 3)
+        mttr_real = round(float(cursor.fetchone()['mttr_horas']), 2)
+
+        # 4. Desglose detallado agrupado por Áreas (Solo aparecerán las áreas que tengan equipos)
+        cursor.execute("""
+            SELECT 
+                ubicacion as area,
+                COALESCE(AVG(nivel_criticidad), 0) as promedio_criticidad,
+                COALESCE(SUM(CASE WHEN estado = 'Inoperativo' THEN 1 ELSE 0 END) * 100.0 / NULLIF(COUNT(*), 0), 0) as porc_inoperativos
+            FROM Accesorios 
+            GROUP BY ubicacion;
+        """)
+        kpis_areas = cursor.fetchall()
 
         cursor.close()
         conn.close()
 
-        # Empaquetamos todo de manera limpia
+        # Retornamos los datos puros. (Nota: vida_util inicia en 0 hasta que agreguemos una lógica de depreciación por fechas)
         return {
             "general": {
                 "criticidad": round(float(general["criticidad_global"]), 1),
                 "inoperatividad": round(float(general["inoperatividad_global"]), 1),
-                "tasa_fallas": 12.5, # Placeholder para futuras expansiones
-                "mttr": mttr_real    
+                "tasa_fallas": round(tasa_fallas, 1),
+                "mttr": mttr_real,
+                "vida_util": 0 
             },
-            "uci": datos_uci
+            "areas": kpis_areas
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
