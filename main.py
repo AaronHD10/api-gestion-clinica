@@ -64,15 +64,17 @@ def probar_db():
 def login(datos: LoginRequest):
     conn = obtener_conexion()
     cursor = conn.cursor()
-    # Buscamos si el correo y la contraseña coinciden, y pedimos el rol
-    cursor.execute("SELECT nombre, rol FROM Usuarios WHERE email = %s AND password_hash = %s", 
+    # AHORA PEDIMOS TAMBIÉN EL ÁREA ASIGNADA
+    cursor.execute("SELECT nombre, rol, area_asignada FROM Usuarios WHERE email = %s AND password_hash = %s", 
                    (datos.email, datos.password))
     usuario = cursor.fetchone()
     cursor.close()
     conn.close()
     
     if usuario:
-        return {"nombre": usuario["nombre"], "rol": usuario["rol"]}
+        # Si el área es nula por alguna razón, le ponemos "Todas" por seguridad
+        area = usuario["area_asignada"] if usuario["area_asignada"] else "Todas"
+        return {"nombre": usuario["nombre"], "rol": usuario["rol"], "area": area}
     else:
         raise HTTPException(status_code=401, detail="Credenciales incorrectas")
 
