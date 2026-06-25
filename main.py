@@ -70,10 +70,17 @@ def login(datos: LoginRequest):
         raise HTTPException(status_code=401, detail="Credenciales incorrectas")
 
 @app.get("/api/accesorios")
-def listar_accesorios():
+def listar_accesorios(area: str = "Todas", nivel: int = 3):
     conn = obtener_conexion()
     cursor = conn.cursor()
-    cursor.execute("SELECT * FROM Accesorios ORDER BY id DESC")
+    
+    # Si el usuario es Nivel 2 o inferior y tiene un área restringida, filtramos en la base de datos
+    if nivel <= 2 and area != "Todas":
+        cursor.execute("SELECT * FROM Accesorios WHERE ubicacion = %s ORDER BY id DESC", (area,))
+    else:
+        # Administradores (Nivel 3) o áreas "Todas" ven todo
+        cursor.execute("SELECT * FROM Accesorios ORDER BY id DESC")
+        
     accesorios = cursor.fetchall()
     cursor.close()
     conn.close()
