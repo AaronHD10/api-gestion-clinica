@@ -329,12 +329,17 @@ async def subir_reporte_externo(
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+# --- LÓGICA DE REVISIÓN DE REPORTES (RESTRICCIÓN FILTRADA PARA NIVEL 2) ---
 @app.get("/api/reportes")
 def listar_reportes(ubicacion_usuario: str = "Todas", nivel: int = 3):
+    # 1. Bloqueo absoluto para Nivel 0 y 1: No pueden listar nada
+    if nivel <= 1:
+        return []
+
     try:
         conn = obtener_conexion()
         cursor = conn.cursor()
-
+        
         query = """
             SELECT r.id, r.nombre_original, r.formato, r.ubicacion, r.tipo_accesorio, 
                    TO_CHAR(r.fecha_subida, 'YYYY-MM-DD HH24:MI') as fecha, u.nombre as subido_por
@@ -343,13 +348,18 @@ def listar_reportes(ubicacion_usuario: str = "Todas", nivel: int = 3):
         """
         params = []
 
-        if nivel <= 1 and ubicacion_usuario != "Todas":
-            query += " WHERE r.ubicacion = %s OR r.ubicacion = 'Todas'"
-            params.append(ubicacion_usuario)
+        # 2. Si es Nivel 2, filtramos la tabla para que solo vea su área asignada o reportes generales ('Todas')
+        if nivel == 2 and ubicacion_usuario != "Todas":
+            query += " WHERE TRIM(r.ubicacion) = %s OR TRIM(r.ubicacion) = 'Todas'"
+            params.append(ubicacion_usuario.strip())
 
         query += " ORDER BY r.id DESC"
 
-        cursor.execute(query, tuple(params))
+        if params:
+            cursor.execute(query, tuple(params))
+        else:
+            cursor.execute(query)
+            
         reportes = cursor.fetchall()
         cursor.close()
         conn.close()
