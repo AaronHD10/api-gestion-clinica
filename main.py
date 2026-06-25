@@ -43,7 +43,6 @@ class EstadoRequest(BaseModel):
     estado: str
     usuario_nombre: str
 
-# MODELO ACTUALIZADO PARA EDITAR TODOS LOS PARÁMETROS
 class EditarAccesorioRequest(BaseModel):
     nuevo_codigo: str
     nuevo_nombre: str
@@ -92,8 +91,9 @@ def guardar_accesorio(datos: AccesorioRequest):
         criticidad_por_defecto = { "Cable": 85, "Sensor": 80, "Circuito": 95, "Manguito": 65 }
         nivel_crit = criticidad_por_defecto.get(datos.tipo, 70)
 
+        # CORREGIDO: Se cambió 'quantity' por 'cantidad' según tu base de datos
         cursor.execute(
-            """INSERT INTO Accesorios (codigo, nombre, tipo, marca_modelo, quantity, ubicacion, nivel_criticidad, usuario_registro_id)
+            """INSERT INTO Accesorios (codigo, nombre, tipo, marca_modelo, cantidad, ubicacion, nivel_criticidad, usuario_registro_id)
                VALUES (%s, %s, %s, %s, %s, %s, %s, %s) RETURNING id;""",
             (datos.codigo, datos.nombre, datos.tipo, datos.marca_modelo, datos.cantidad, datos.ubicacion, nivel_crit, user_id)
         )
@@ -131,7 +131,6 @@ def actualizar_ubicacion(codigo: str, datos: UbicacionRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-# RUTA DE EDICIÓN EXPANDIDA CON NUEVOS CAMPOS
 @app.put("/api/accesorios/{codigo}")
 def editar_accesorio_general(codigo: str, datos: EditarAccesorioRequest):
     try:
@@ -150,7 +149,7 @@ def editar_accesorio_general(codigo: str, datos: EditarAccesorioRequest):
     except Exception as e:
         raise HTTPException(status_code=400, detail="Error al actualizar. Posible código duplicado.")
 
-# MOTOR DE KPIS Y CONSULTAS ANALÍTICAS CRUZADAS
+# --- RUTA DE GRÁFICOS OPTIMIZADA (SIN TABLAS DE TEXTO RECURRENTES) ---
 @app.get("/api/kpis/graficos")
 def obtener_datos_graficos(ubicacion: str = "Todas", tipo: str = "Todos", codigo: str = ""):
     try:
@@ -179,7 +178,7 @@ def obtener_datos_graficos(ubicacion: str = "Todas", tipo: str = "Todos", codigo
         filtro_acc_sql = "WHERE " + " AND ".join(where_acc) if where_acc else ""
         filtro_hist_sql = " AND " + " AND ".join(where_hist) if where_hist else ""
 
-        # KPIs Globales Filtrados
+        # 1. KPIs Globales Filtrados
         cursor.execute(f"""
             SELECT 
                 COALESCE(AVG(nivel_criticidad), 0) as criticidad_global,
@@ -190,6 +189,7 @@ def obtener_datos_graficos(ubicacion: str = "Todas", tipo: str = "Todos", codigo
         general = cursor.fetchone()
         total_equipos = general["total_equipos"]
 
+        # 2. Tasa de Fallas
         cursor.execute(f"""
             SELECT COUNT(h.id) as total_fallas 
             FROM Historial_Eventos h JOIN Accesorios a ON h.accesorio_id = a.id
@@ -198,6 +198,7 @@ def obtener_datos_graficos(ubicacion: str = "Todas", tipo: str = "Todos", codigo
         fallas = cursor.fetchone()
         tasa_fallas = (fallas["total_fallas"] / total_equipos * 100) if total_equipos > 0 else 0
 
+        # 3. MTTR Real
         cursor.execute(f"""
             SELECT COALESCE(EXTRACT(EPOCH FROM AVG(h.fecha_fin - h.fecha_inicio))/3600.0, 0) as mttr_horas
             FROM Historial_Eventos h JOIN Accesorios a ON h.accesorio_id = a.id
@@ -205,27 +206,15 @@ def obtener_datos_graficos(ubicacion: str = "Todas", tipo: str = "Todos", codigo
         """, tuple(params))
         mttr_real = round(float(cursor.fetchone()['mttr_horas']), 2)
 
+        # 4. Desglose para gráfico de barras inferior (Mutación dinámica de categoría)
         columna_agrupacion = "tipo" if ubicacion != "Todas" else "ubicacion"
         cursor.execute(f"""
             SELECT {columna_agrupacion} as categoria,
                 COALESCE(AVG(nivel_criticidad), 0) as promedio_criticidad,
-                COALESCE(SUM(CASE WHEN estado = 'Inoperativo' THEN 1 ELSE 0 END) * 100.0 / NULLIF(COUNT(*), 0), 0) as porc_inoperativos,
-                COUNT(*) as cantidad_items
+                COALESCE(SUM(CASE WHEN estado = 'Inoperativo' THEN 1 ELSE 0 END) * 100.0 / NULLIF(COUNT(*), 0), 0) as porc_inoperativos
             FROM Accesorios {filtro_acc_sql} GROUP BY {columna_agrupacion};
         """, tuple(params))
         kpis_desglose = cursor.fetchall()
-
-        # Tabla Analítica Adicional: Historial Crítico Reciente Filtrado
-        cursor.execute(f"""
-            SELECT h.id, a.codigo, a.nombre, a.ubicacion, h.tipo_evento, 
-                   TO_CHAR(h.fecha_inicio, 'YYYY-MM-DD HH24:MI') as inicio,
-                   COALESCE(TO_CHAR(h.fecha_fin, 'YYYY-MM-DD HH24:MI'), 'En proceso') as fin
-            FROM Historial_Eventos h
-            JOIN Accesorios a ON h.accesorio_id = a.id
-            {filtro_acc_sql.replace('WHERE', 'WHERE h.tipo_evento = \'Falla Reportada\' AND ' if filtro_acc_sql else 'WHERE h.tipo_evento = \'Falla Reportada\'')}
-            ORDER BY h.id DESC LIMIT 5
-        """, tuple(params))
-        eventos_tabla = cursor.fetchall()
 
         cursor.close()
         conn.close()
@@ -235,11 +224,11 @@ def obtener_datos_graficos(ubicacion: str = "Todas", tipo: str = "Todos", codigo
                 "criticidad": round(float(general["criticidad_global"]), 1),
                 "inoperatividad": round(float(general["inoperatividad_global"]), 1),
                 "tasa_fallas": round(tasa_fallas, 1),
-                "mttr": mttr_real, "vida_util": 0 
+                "mttr": mttr_real, 
+                "vida_util": 0 
             },
             "desglose": kpis_desglose, 
-            "agrupado_por": columna_agrupacion,
-            "tabla_eventos": eventos_tabla
+            "agrupado_por": columna_agrupacion
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
