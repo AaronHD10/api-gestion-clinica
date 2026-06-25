@@ -91,7 +91,6 @@ def guardar_accesorio(datos: AccesorioRequest):
         criticidad_por_defecto = { "Cable": 85, "Sensor": 80, "Circuito": 95, "Manguito": 65 }
         nivel_crit = criticidad_por_defecto.get(datos.tipo, 70)
 
-        # CORREGIDO: Se cambió 'quantity' por 'cantidad' según tu base de datos
         cursor.execute(
             """INSERT INTO Accesorios (codigo, nombre, tipo, marca_modelo, cantidad, ubicacion, nivel_criticidad, usuario_registro_id)
                VALUES (%s, %s, %s, %s, %s, %s, %s, %s) RETURNING id;""",
@@ -149,7 +148,6 @@ def editar_accesorio_general(codigo: str, datos: EditarAccesorioRequest):
     except Exception as e:
         raise HTTPException(status_code=400, detail="Error al actualizar. Posible código duplicado.")
 
-# --- RUTA DE GRÁFICOS OPTIMIZADA (SIN TABLAS DE TEXTO RECURRENTES) ---
 @app.get("/api/kpis/graficos")
 def obtener_datos_graficos(ubicacion: str = "Todas", tipo: str = "Todos", codigo: str = ""):
     try:
@@ -178,7 +176,6 @@ def obtener_datos_graficos(ubicacion: str = "Todas", tipo: str = "Todos", codigo
         filtro_acc_sql = "WHERE " + " AND ".join(where_acc) if where_acc else ""
         filtro_hist_sql = " AND " + " AND ".join(where_hist) if where_hist else ""
 
-        # 1. KPIs Globales Filtrados
         cursor.execute(f"""
             SELECT 
                 COALESCE(AVG(nivel_criticidad), 0) as criticidad_global,
@@ -189,7 +186,6 @@ def obtener_datos_graficos(ubicacion: str = "Todas", tipo: str = "Todos", codigo
         general = cursor.fetchone()
         total_equipos = general["total_equipos"]
 
-        # 2. Tasa de Fallas
         cursor.execute(f"""
             SELECT COUNT(h.id) as total_fallas 
             FROM Historial_Eventos h JOIN Accesorios a ON h.accesorio_id = a.id
@@ -198,7 +194,6 @@ def obtener_datos_graficos(ubicacion: str = "Todas", tipo: str = "Todos", codigo
         fallas = cursor.fetchone()
         tasa_fallas = (fallas["total_fallas"] / total_equipos * 100) if total_equipos > 0 else 0
 
-        # 3. MTTR Real
         cursor.execute(f"""
             SELECT COALESCE(EXTRACT(EPOCH FROM AVG(h.fecha_fin - h.fecha_inicio))/3600.0, 0) as mttr_horas
             FROM Historial_Eventos h JOIN Accesorios a ON h.accesorio_id = a.id
@@ -206,7 +201,6 @@ def obtener_datos_graficos(ubicacion: str = "Todas", tipo: str = "Todos", codigo
         """, tuple(params))
         mttr_real = round(float(cursor.fetchone()['mttr_horas']), 2)
 
-        # 4. Desglose para gráfico de barras inferior (Mutación dinámica de categoría)
         columna_agrupacion = "tipo" if ubicacion != "Todas" else "ubicacion"
         cursor.execute(f"""
             SELECT {columna_agrupacion} as categoria,
@@ -270,8 +264,14 @@ def actualizar_estado(codigo: str, datos: EstadoRequest):
 CARPETA_ALMACENAMIENTO = "reportes_firmados"
 os.makedirs(CARPETA_ALMACENAMIENTO, exist_ok=True)
 
+# --- NUEVA LÓGICA DE SUBIDA CON CLASIFICACIÓN ---
 @app.post("/api/reportes/subir")
-async def subir_reporte_externo(file: UploadFile = File(...), usuario_nombre: str = Form(...)):
+async def subir_reporte_externo(
+    file: UploadFile = File(...), 
+    usuario_nombre: str = Form(...),
+    ubicacion: str = Form(...),
+    tipo_accesorio: str = Form(...)
+):
     try:
         extension = file.filename.split(".")[-1].lower()
         if extension not in ["pdf", "docx", "doc"]:
@@ -291,9 +291,9 @@ async def subir_reporte_externo(file: UploadFile = File(...), usuario_nombre: st
             shutil.copyfileobj(file.file, buffer)
 
         cursor.execute(
-            """INSERT INTO Reportes_Guardados (nombre_original, nombre_guardado, formato, subido_por)
-               VALUES (%s, %s, %s, %s) RETURNING id;""",
-            (file.filename, nombre_guardado, extension, user_id)
+            """INSERT INTO Reportes_Guardados (nombre_original, nombre_guardado, formato, subido_por, ubicacion, tipo_accesorio)
+               VALUES (%s, %s, %s, %s, %s, %s) RETURNING id;""",
+            (file.filename, nombre_guardado, extension, user_id, ubicacion, tipo_accesorio)
         )
         conn.commit()
         cursor.close()
@@ -302,17 +302,29 @@ async def subir_reporte_externo(file: UploadFile = File(...), usuario_nombre: st
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+# --- NUEVA LÓGICA DE LISTADO DE REPORTES CON FILTRO DE SEGURIDAD ---
 @app.get("/api/reportes")
-def listar_reportes():
+def listar_reportes(ubicacion_usuario: str = "Todas", nivel: int = 3):
     try:
         conn = obtener_conexion()
         cursor = conn.cursor()
-        cursor.execute("""
-            SELECT r.id, r.nombre_original, r.formato, TO_CHAR(r.fecha_subida, 'YYYY-MM-DD HH24:MI') as fecha, u.nombre as subido_por
+
+        query = """
+            SELECT r.id, r.nombre_original, r.formato, r.ubicacion, r.tipo_accesorio, 
+                   TO_CHAR(r.fecha_subida, 'YYYY-MM-DD HH24:MI') as fecha, u.nombre as subido_por
             FROM Reportes_Guardados r
             LEFT JOIN Usuarios u ON r.subido_por = u.id
-            ORDER BY r.id DESC
-        """)
+        """
+        params = []
+
+        # Si el usuario es nivel bajo, solo ve los reportes de su área o los generales
+        if nivel <= 1 and ubicacion_usuario != "Todas":
+            query += " WHERE r.ubicacion = %s OR r.ubicacion = 'Todas'"
+            params.append(ubicacion_usuario)
+
+        query += " ORDER BY r.id DESC"
+
+        cursor.execute(query, tuple(params))
         reportes = cursor.fetchall()
         cursor.close()
         conn.close()
