@@ -349,3 +349,32 @@ def descargar_reporte(reporte_id: int):
         raise HTTPException(status_code=404, detail="Archivo físico no existe")
 
     return FileResponse(path=ruta_archivo, filename=reporte["nombre_original"])
+    
+ # --- NUEVO: RUTA PARA ELIMINAR UN REPORTE (DB Y ARCHIVO FÍSICO) ---
+@app.delete("/api/reportes/{reporte_id}")
+def eliminar_reporte(reporte_id: int):
+    try:
+        conn = obtener_conexion()
+        cursor = conn.cursor()
+        
+        # 1. Buscamos cómo se llama el archivo físicamente en el disco
+        cursor.execute("SELECT nombre_guardado FROM Reportes_Guardados WHERE id = %s", (reporte_id,))
+        reporte = cursor.fetchone()
+        
+        if not reporte:
+            raise HTTPException(status_code=404, detail="Reporte no encontrado")
+
+        # 2. Lo borramos de la Base de Datos
+        cursor.execute("DELETE FROM Reportes_Guardados WHERE id = %s", (reporte_id,))
+        conn.commit()
+        cursor.close()
+        conn.close()
+
+        # 3. Lo borramos de la carpeta del servidor
+        ruta_archivo = os.path.join(CARPETA_ALMACENAMIENTO, reporte["nombre_guardado"])
+        if os.path.exists(ruta_archivo):
+            os.remove(ruta_archivo)
+
+        return {"estado": "Éxito", "mensaje": "Reporte y archivo físico eliminados"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
