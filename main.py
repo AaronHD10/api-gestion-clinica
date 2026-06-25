@@ -29,6 +29,10 @@ def obtener_conexion():
 class LoginRequest(BaseModel):
     email: str
     password: str
+    
+class EditarAccesorioRequest(BaseModel):
+    nuevo_codigo: str
+    nuevo_nombre: str
 
 class AccesorioRequest(BaseModel):
     codigo: str
@@ -160,65 +164,92 @@ def actualizar_ubicacion(codigo: str, datos: UbicacionRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-# --- RUTA PARA CALCULAR EN TIEMPO REAL LOS KPIS DE TRAZABILIDAD (FUSIONADA) ---
+# --- RUTA PARA CALCULAR KPIS (DINÁMICOS POR FILTRO DE ÁREA Y TIPO) ---
 @app.get("/api/kpis/graficos")
-def obtener_datos_graficos():
+def obtener_datos_graficos(ubicacion: str = "Todas", tipo: str = "Todos"):
     try:
         conn = obtener_conexion()
         cursor = conn.cursor()
 
-        # 1. Criticidad e Inoperatividad Global (Depende de los equipos registrados)
-        cursor.execute("""
+        # 1. CONSTRUIR LOS FILTROS SQL DINÁMICOS
+        where_acc = []  # Filtros para la tabla Accesorios
+        where_hist = [] # Filtros para la tabla Historial unida con Accesorios
+        params = []
+        
+        if ubicacion and ubicacion != "Todas":
+            where_acc.append("ubicacion = %s")
+            where_hist.append("a.ubicacion = %s")
+            params.append(ubicacion)
+            
+        if tipo and tipo != "Todos":
+            where_acc.append("tipo = %s")
+            where_hist.append("a.tipo = %s")
+            params.append(tipo)
+
+        # Convertimos las listas en cadenas de texto SQL
+        filtro_acc_sql = "WHERE " + " AND ".join(where_acc) if where_acc else ""
+        filtro_hist_sql = " AND " + " AND ".join(where_hist) if where_hist else ""
+
+        # 2. INDICADORES GENERALES DINÁMICOS
+        cursor.execute(f"""
             SELECT 
                 COALESCE(AVG(nivel_criticidad), 0) as criticidad_global,
                 COALESCE(SUM(CASE WHEN estado = 'Inoperativo' THEN 1 ELSE 0 END) * 100.0 / NULLIF(COUNT(*), 0), 0) as inoperatividad_global,
                 COUNT(*) as total_equipos
             FROM Accesorios
-        """)
+            {filtro_acc_sql}
+        """, tuple(params))
         general = cursor.fetchone()
         total_equipos = general["total_equipos"]
 
-        # 2. Tasa de Fallas Real (Total de fallas históricas / Total de equipos * 100)
-        cursor.execute("""
-            SELECT COUNT(*) as total_fallas 
-            FROM Historial_Eventos 
-            WHERE tipo_evento = 'Falla Reportada'
-        """)
+        # 3. TASA DE FALLAS DINÁMICA (JOIN)
+        cursor.execute(f"""
+            SELECT COUNT(h.id) as total_fallas 
+            FROM Historial_Eventos h
+            JOIN Accesorios a ON h.accesorio_id = a.id
+            WHERE h.tipo_evento = 'Falla Reportada' {filtro_hist_sql}
+        """, tuple(params))
         fallas = cursor.fetchone()
         tasa_fallas = (fallas["total_fallas"] / total_equipos * 100) if total_equipos > 0 else 0
 
-        # 3. MTTR Real (Cronómetro exacto entre que se reporta inoperativo y vuelve a estar en uso/almacén)
-        cursor.execute("""
-            SELECT COALESCE(EXTRACT(EPOCH FROM AVG(fecha_fin - fecha_inicio))/3600.0, 0) as mttr_horas
-            FROM Historial_Eventos
-            WHERE tipo_evento = 'Falla Reportada' AND fecha_fin IS NOT NULL;
-        """)
+        # 4. MTTR REAL DINÁMICO (JOIN)
+        cursor.execute(f"""
+            SELECT COALESCE(EXTRACT(EPOCH FROM AVG(h.fecha_fin - h.fecha_inicio))/3600.0, 0) as mttr_horas
+            FROM Historial_Eventos h
+            JOIN Accesorios a ON h.accesorio_id = a.id
+            WHERE h.tipo_evento = 'Falla Reportada' AND h.fecha_fin IS NOT NULL {filtro_hist_sql}
+        """, tuple(params))
         mttr_real = round(float(cursor.fetchone()['mttr_horas']), 2)
 
-        # 4. Desglose detallado agrupado por Áreas (Solo aparecerán las áreas que tengan equipos)
-        cursor.execute("""
+        # 5. DESGLOSE INTELIGENTE (Gráfico inferior)
+        # Si el usuario eligió un área específica (ej. UCI), el gráfico compara los TIPOS de esa área.
+        # Si no eligió área, el gráfico compara todas las ÁREAS.
+        columna_agrupacion = "tipo" if ubicacion != "Todas" else "ubicacion"
+        
+        cursor.execute(f"""
             SELECT 
-                ubicacion as area,
+                {columna_agrupacion} as categoria,
                 COALESCE(AVG(nivel_criticidad), 0) as promedio_criticidad,
                 COALESCE(SUM(CASE WHEN estado = 'Inoperativo' THEN 1 ELSE 0 END) * 100.0 / NULLIF(COUNT(*), 0), 0) as porc_inoperativos
             FROM Accesorios 
-            GROUP BY ubicacion;
-        """)
-        kpis_areas = cursor.fetchall()
+            {filtro_acc_sql}
+            GROUP BY {columna_agrupacion};
+        """, tuple(params))
+        kpis_desglose = cursor.fetchall()
 
         cursor.close()
         conn.close()
 
-        # Retornamos los datos puros. (Nota: vida_util inicia en 0 hasta que agreguemos una lógica de depreciación por fechas)
         return {
             "general": {
                 "criticidad": round(float(general["criticidad_global"]), 1),
                 "inoperatividad": round(float(general["inoperatividad_global"]), 1),
                 "tasa_fallas": round(tasa_fallas, 1),
                 "mttr": mttr_real,
-                "vida_util": 0 
+                "vida_util": 0 # Variable lista para cuando se añada la columna fecha_compra
             },
-            "areas": kpis_areas
+            "desglose": kpis_desglose,
+            "agrupado_por": columna_agrupacion # Le decimos a la web qué estamos comparando
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -322,3 +353,24 @@ async def subir_reporte_externo(
 
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+# --- NUEVO: RUTA PARA EDITAR NOMBRE O CÓDIGO ---
+@app.put("/api/accesorios/{codigo}")
+def editar_accesorio_general(codigo: str, datos: EditarAccesorioRequest):
+    try:
+        conn = obtener_conexion()
+        cursor = conn.cursor()
+        
+        # Actualizamos el código y el nombre donde coincida con el código antiguo
+        cursor.execute(
+            "UPDATE Accesorios SET codigo = %s, nombre = %s WHERE codigo = %s",
+            (datos.nuevo_codigo, datos.nuevo_nombre, codigo)
+        )
+        conn.commit()
+        cursor.close()
+        conn.close()
+        
+        return {"estado": "Éxito", "mensaje": f"Accesorio actualizado correctamente"}
+    except Exception as e:
+        # Si el nuevo código ya le pertenece a otro equipo, PostgreSQL lanzará un error de "llave duplicada"
+        raise HTTPException(status_code=400, detail="Error al actualizar. Es posible que el nuevo código ya exista.")
