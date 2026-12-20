@@ -1,75 +1,75 @@
-# Sistema de Trazabilidad y Gestión de Accesorios Médicos (CMCH)
+# Medical Accessory Traceability & Asset Management System (CMCH)
 
-Aplicación web full-stack para el control de inventario, seguimiento de fallas (MTTR), generación de códigos QR, analítica de KPIs hospitalarios y gestión de reportes técnicos por servicio clínico (UPSS).
+Full-stack web application for clinical inventory control, failure & downtime tracking (MTTR), QR code labeling, hospital KPI analytics, and role-based official report management across hospital services (UPSS).
 
-## Arquitectura
+## Architecture
 
 ```text
 Netlify (Static Frontend)  --->  Render (FastAPI + Uvicorn)  --->  NeonDB (PostgreSQL)
    frontend/index.html              main.py                       schema.sql
-   frontend/config.js               Token HMAC + RBAC             Tablas + BYTEA reportes
+   frontend/config.js               HMAC Token + RBAC             Tables + BYTEA reports
 ```
 
-## Funcionalidades principales
-- **Autenticación y control de acceso por roles (RBAC):**
-  - **Nivel 3 (`Administrador`):** acceso total a todas las áreas (`Almacén Central`, `UCI`, `Emergencia`, `Hospitalización`, `Quirófano`), KPIs y reportes.
-  - **Nivel 2 (`Ingeniero Biomédico` / `Practicante`):** gestión restringida a su área asignada y módulo de reportes oficiales.
-  - **Nivel 1 (`Operador Clínico`):** consulta y actualización operativa de accesorios de su área.
-- **Trazabilidad automática de fallas:** al cambiar un accesorio a `Inoperativo` se registra un evento en `Historial_Eventos`; al volver a `En uso` o `Almacén` se cierra automáticamente y actualiza el cálculo de **MTTR**.
-- **KPIs dinámicos (Chart.js):** `% inoperativos`, `MTTR (horas)`, rotación de inventario, cobertura en días, obsolescencia, criticidad global y comparativa por servicio o tipo.
-- **Códigos QR:** generación y descarga en PNG para lotes o activos específicos (`QRious`).
-- **Reportes oficiales persistentes:** subida y descarga autenticada de `.pdf`, `.doc` y `.docx` almacenados directamente en PostgreSQL (`BYTEA`) para evitar pérdida de archivos en reinicios de contenedores efímeros.
+## Key Features
+- **Authentication & Role-Based Access Control (RBAC):**
+  - **Level 3 (`Administrador`):** full access across all areas (`Almacén Central`, `UCI`, `Emergencia`, `Hospitalización`, `Quirófano`), KPIs, and official reports.
+  - **Level 2 (`Ingeniero Biomédico` / `Practicante`):** inventory and report management scoped to the assigned service area.
+  - **Level 1 (`Operador Clínico`):** operational inventory tracking and status updates scoped to the assigned service area (no report access or permanent deletion).
+- **Automated Failure & MTTR Tracking:** setting an accessory status to `Inoperativo` automatically opens a `Falla Reportada` event in `Historial_Eventos`; switching it back to `En uso` or `Almacén` closes the incident and updates the **MTTR** metric.
+- **Dynamic KPI Dashboard (Chart.js):** tracks `% inoperativos`, `MTTR (hours)`, inventory rotation, stock coverage (days), obsolescence rate, clinical criticality index, and analytical breakdowns by service or accessory type.
+- **QR Code Generation:** client-side PNG QR generation for individual assets or batch labels (`QRious`).
+- **Persistent Official Reports:** authenticated upload and download of `.pdf`, `.doc`, and `.docx` files (up to 10 MB) stored directly in PostgreSQL (`BYTEA`) so files persist across ephemeral container restarts on Render.
 
-## Estructura del proyecto
+## Project Structure
 
 ```text
 proyecto_CMCH/
-├── main.py                # API REST en FastAPI con auth HMAC y RBAC
-├── schema.sql             # Esquema PostgreSQL + datos demo iniciales
-├── requirements.txt       # Dependencias Python para producción
-├── render.yaml            # Blueprint de despliegue para Render
-├── netlify.toml           # Configuración de publicación (carpeta frontend/)
-├── .python-version        # Versión de Python fijada para Render (3.11.11)
-├── .env.example           # Plantilla de variables de entorno locales
+├── main.py                # FastAPI REST API with HMAC Bearer auth & RBAC
+├── schema.sql             # Idempotent PostgreSQL schema + demo seed data
+├── requirements.txt       # Production Python dependencies
+├── render.yaml            # Render deployment blueprint
+├── netlify.toml           # Netlify build config (publishes frontend/)
+├── .python-version        # Pinned Python version for Render (3.11.11)
+├── .env.example           # Environment variable template
 └── frontend/
-    ├── index.html         # Interfaz web SPA
-    └── config.js          # URL del backend (auto-detecta local vs producción)
+    ├── index.html         # Single-page web application
+    └── config.js          # Backend API URL (auto-detects local vs production)
 ```
 
-## Ejecución local
+## Local Setup
 
-1. Crea una base de datos en **NeonDB** y ejecuta el contenido de `schema.sql` en el **SQL Editor** de Neon.
-2. Configura tus variables de entorno:
+1. Create a PostgreSQL database on **NeonDB** and run `schema.sql` in the Neon **SQL Editor**.
+2. Create a local `.env` file from `.env.example`:
    ```bash
    cp .env.example .env
-   # Edita .env con tu DATABASE_URL de Neon y una SECRET_KEY aleatoria
    ```
-3. Instala dependencias y levanta el backend:
+   Set `DATABASE_URL` to your Neon connection string and provide a random `SECRET_KEY`.
+3. Create a virtual environment, install dependencies, and start the API:
    ```bash
    python -m venv .venv
    # Windows PowerShell: .venv\Scripts\Activate.ps1
    pip install -r requirements.txt
    uvicorn main:app --reload --port 8000
    ```
-4. Abre `frontend/index.html` con Live Server (o `python -m http.server 5500 -d frontend`) y entra en `http://127.0.0.1:5500`.
+4. Serve the `frontend/` directory (e.g., `python -m http.server 5500 -d frontend`) and open `http://127.0.0.1:5500`.
 
-### Usuarios demo incluidos en `schema.sql`
-| Rol | Correo | Contraseña | Alcance |
+### Demo Accounts (from `schema.sql`)
+| Role | Email | Password | Scope |
 |---|---|---|---|
-| Administrador | `admin@upch.pe` | `Admin2026!` | Todas las áreas + Reportes |
-| Ingeniero Biomédico | `ingeniero@upch.pe` | `Uci2026!` | Solo `UCI` + Reportes |
-| Operador Clínico | `operador@upch.pe` | `Quirofano2026!` | Solo `Quirófano` (sin reportes) |
+| Administrador | `admin@upch.pe` | `Admin2026!` | All areas + Reports |
+| Ingeniero Biomédico | `ingeniero@upch.pe` | `Uci2026!` | `UCI` only + Reports |
+| Operador Clínico | `operador@upch.pe` | `Quirofano2026!` | `Quirófano` only (no reports) |
 
-> **Nota de seguridad:** Si usaste una contraseña real antes, cámbiala o elimina las cuentas demo antes de usar el sistema con datos reales.
+> **Security Note:** Replace or remove the seeded demo accounts before deploying with production data.
 
-## Guía rápida de redespliegue (Neon + Render + Netlify)
+## Deployment Guide (Neon + Render + Netlify)
 
-1. **NeonDB:** Crea un proyecto en [neon.tech](https://neon.tech), abre el **SQL Editor** y ejecuta `schema.sql`. Copia la cadena `DATABASE_URL`.
-2. **Render:** Crea un **Web Service** conectado a tu repositorio (o usando `render.yaml`):
+1. **NeonDB:** Create a new project at [neon.tech](https://neon.tech), run `schema.sql` in the **SQL Editor**, and copy the `DATABASE_URL`.
+2. **Render:** Create a **Web Service** connected to your GitHub repository (or import via `render.yaml`):
    - **Build Command:** `pip install -r requirements.txt`
    - **Start Command:** `uvicorn main:app --host 0.0.0.0 --port $PORT`
    - **Health Check Path:** `/api/health`
-   - **Variables de entorno:** `DATABASE_URL` (de Neon), `SECRET_KEY` (clave aleatoria), `ALLOWED_ORIGINS` (URL de tu sitio en Netlify, ej. `https://tu-app.netlify.app`).
+   - **Environment Variables:** `DATABASE_URL`, `SECRET_KEY`, and `ALLOWED_ORIGINS` (your Netlify URL, e.g. `https://your-site.netlify.app`).
 3. **Netlify:**
-   - Actualiza `API_URL` en `frontend/config.js` con la URL `https://...onrender.com/api` que te dio Render.
-   - Despliega la carpeta `frontend/` (por GitHub usando `netlify.toml` o arrastrando la carpeta `frontend/` a Netlify Drop).
+   - Update `API_URL` in `frontend/config.js` with your deployed Render URL (`https://...onrender.com/api`).
+   - Connect the repository to Netlify (using `netlify.toml`, which publishes `frontend/`) or upload the `frontend/` folder directly.
