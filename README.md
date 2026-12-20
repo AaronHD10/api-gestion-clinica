@@ -17,8 +17,26 @@ Netlify (Static Frontend)  --->  Render (FastAPI + Uvicorn)  --->  NeonDB (Postg
   - **Level 1 (`Operador Clínico`):** operational inventory tracking and status updates scoped to the assigned service area (no report access or permanent deletion).
 - **Automated Failure & MTTR Tracking:** setting an accessory status to `Inoperativo` automatically opens a `Falla Reportada` event in `Historial_Eventos`; switching it back to `En uso` or `Almacén` closes the incident and updates the **MTTR** metric.
 - **Dynamic KPI Dashboard (Chart.js):** tracks `% inoperativos`, `MTTR (hours)`, inventory rotation, stock coverage (days), obsolescence rate, clinical criticality index, and analytical breakdowns by service or accessory type.
-- **QR Code Generation:** client-side PNG QR generation for individual assets or batch labels (`QRious`).
+- **QR Code Labeling & Physical Traceability:** client-side PNG QR generation (`QRious`) encoding each accessory's unique code (`codigo`) or batch identifiers (`ACC-XXXX`). In practice, these QR labels are printed and attached to physical medical accessories so biomedical engineers can scan them on-site to quickly look up asset details and update their status or UPSS location.
 - **Persistent Official Reports:** authenticated upload and download of `.pdf`, `.doc`, and `.docx` files (up to 10 MB) stored directly in PostgreSQL (`BYTEA`) so files persist across ephemeral container restarts on Render.
+
+## Operational Workflow
+
+```mermaid
+flowchart LR
+    A["1. Asset Registration (Code, Type, UPSS)"] --> B["2. QR Generation and Printing (Label Attached)"]
+    B --> C["3. On-Site Engineer Scan (Lookup by Code)"]
+    C --> D["4. Status and Location Update (Almacen / En uso / Inoperativo)"]
+    D --> E["5. Automated Event Logging (Historial_Eventos and MTTR)"]
+    E --> F["6. KPI Analytics and Reports (Chart.js and PDF/DOCX)"]
+```
+
+1. **Asset Registration & Initial Stock:** Authorized staff log in according to their RBAC level and register medical accessories (`Sensor`, `Cable`, `Circuito`, `Manguito`) with their unique code, model, quantity, and hospital service area (`Almacén Central`, `UCI`, `Emergencia`, `Hospitalización`, `Quirófano`).
+2. **QR Code Generation & Physical Labeling:** From the inventory table or quick actions, the platform generates a downloadable PNG QR code encoding the accessory's code. Labels are printed and placed directly onto the physical medical accessories.
+3. **Field Inspection & Scanning:** During clinical rounds or maintenance checks, biomedical engineers scan the printed QR label to obtain the accessory code, look up the item in the system, and review its current operational state, assigned service, and specifications.
+4. **Real-Time Status & Location Updates:** Engineers or operators update the accessory's location (UPSS transfer) or operational state (`Almacén`, `En uso`, `Inoperativo`), with periodic background sync keeping dashboards up to date.
+5. **Failure & MTTR Traceability:** Moving an accessory to `Inoperativo` automatically inserts a `Falla Reportada` incident into `Historial_Eventos`; restoring it to `En uso` or `Almacén` closes the incident timestamp (`fecha_fin`) so Mean Time To Repair (**MTTR**) is computed automatically.
+6. **KPI Monitoring & Official Reporting:** Supervisors and engineers analyze real-time clinical KPIs (inoperativity rate, MTTR, inventory rotation, stock coverage, obsolescence, criticality) and upload signed `.pdf` / `.docx` technical reports linked to each service area or accessory type.
 
 ## Project Structure
 
