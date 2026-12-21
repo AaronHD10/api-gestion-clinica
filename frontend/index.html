@@ -29,10 +29,10 @@
         .demo-btn:hover { background: #e1f3e8; }
 
         .sidebar { width: 250px; background-color: var(--bg-dark); color: white; display: flex; flex-direction: column; padding-top: 20px; justify-content: space-between; flex-shrink: 0; }
-        .top-sidebar { flex: 1; }
-        .logo-area { padding: 0 20px 30px 20px; display: flex; align-items: center; gap: 10px; font-weight: bold; font-size: 1.1em; }
+        .top-sidebar { flex: 1; overflow-y: auto; }
+        .logo-area { padding: 0 20px 25px 20px; display: flex; align-items: center; gap: 10px; font-weight: bold; font-size: 1.1em; }
         .logo-area i { color: #28a745; font-size: 1.5em; }
-        .nav-item { padding: 15px 20px; display: flex; align-items: center; gap: 15px; cursor: pointer; color: #adb5bd; transition: 0.3s; }
+        .nav-item { padding: 14px 20px; display: flex; align-items: center; gap: 15px; cursor: pointer; color: #adb5bd; transition: 0.3s; }
         .nav-item:hover, .nav-item.active { background-color: var(--primary-green); color: white; border-radius: 0 25px 25px 0; margin-right: 15px; }
         .user-profile { padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px solid rgba(255,255,255,0.1); background-color: #0b131e; }
         .user-profile-info { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -56,19 +56,29 @@
         .action-btn:hover { background: #f1f1f1; }
 
         .action-bar { display: flex; gap: 15px; margin-bottom: 20px; flex-wrap: wrap; }
-        .btn-primary { background: var(--bg-light); border: 1px solid var(--border-color); padding: 15px 25px; border-radius: 10px; display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: bold; transition: 0.2s; }
+        .btn-primary { background: var(--bg-light); border: 1px solid var(--border-color); padding: 14px 22px; border-radius: 10px; display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: bold; transition: 0.2s; }
         .btn-primary:hover { filter: brightness(0.95); }
         .btn-primary.new { background: #e8f5e9; color: var(--primary-green); border-color: #c8e6c9; }
+        .btn-fhir { background: #eef6ff; color: #0b5ed7; border: 1px solid #cfe2ff; padding: 12px 18px; border-radius: 10px; font-weight: bold; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+        .btn-fhir:hover { background: #dcebff; }
 
         .filters { display: flex; gap: 15px; margin-bottom: 20px; background: white; padding: 15px; border-radius: 10px; border: 1px solid var(--border-color); flex-wrap: wrap; }
         .filters input, .filters select { padding: 10px; border: 1px solid var(--border-color); border-radius: 6px; flex: 1; min-width: 160px; outline: none; }
 
         table { width: 100%; border-collapse: collapse; background: white; border-radius: 10px; overflow: visible; border: 1px solid var(--border-color); margin-bottom: 25px; }
-        th, td { padding: 14px; text-align: left; border-bottom: 1px solid var(--border-color); font-size: 0.9em; }
+        th, td { padding: 13px; text-align: left; border-bottom: 1px solid var(--border-color); font-size: 0.88em; vertical-align: top; }
         th { background-color: var(--bg-light); font-weight: 600; color: var(--text-light); }
 
+        .udi-sub { display: block; font-family: monospace; font-size: 0.82em; color: #6c757d; margin-top: 3px; word-break: break-all; }
+        .badge-pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.78em; font-weight: 700; }
+        .badge-r2 { background: #fff3e0; color: #d96b00; border: 1px solid #ffd8a8; }
+        .badge-db { background: #e7f5ff; color: #1971c2; border: 1px solid #a5d8ff; }
+        .badge-ok { background: #e6fcf5; color: #087f5b; }
+        .badge-off { background: #fff5f5; color: #c92a2a; }
+        .audit-json { font-family: monospace; font-size: 0.8em; background: #f8f9fa; padding: 6px; border-radius: 6px; max-width: 280px; overflow-x: auto; white-space: pre-wrap; word-break: break-word; }
+
         .action-cell { position: relative; }
-        .action-menu { position: absolute; right: 40px; top: 10px; background: white; border: 1px solid #ccc; border-radius: 6px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); display: none; z-index: 100; min-width: 180px; overflow: hidden; }
+        .action-menu { position: absolute; right: 40px; top: 10px; background: white; border: 1px solid #ccc; border-radius: 6px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); display: none; z-index: 100; min-width: 185px; overflow: hidden; }
         .action-menu div { padding: 10px 15px; cursor: pointer; color: #333; font-size: 0.9em; transition: background 0.2s; display: flex; align-items: center; gap: 8px; }
         .action-menu div:hover { background: #f1f1f1; }
         .action-menu .delete-btn { color: #dc3545; }
@@ -84,15 +94,16 @@
         .canvas-wrapper { position: relative; height: 280px !important; width: 100% !important; overflow: hidden; }
 
         .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: flex; justify-content: center; align-items: center; z-index: 1500; padding: 16px; }
-        .modal-box { background: white; padding: 30px; border-radius: 12px; width: 100%; max-width: 500px; }
+        .modal-box { background: white; padding: 30px; border-radius: 12px; width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; }
         .modal-box h3 { margin-bottom: 18px; }
         .form-group { margin-bottom: 15px; display: flex; flex-direction: column; }
+        .form-group.full-span { grid-column: span 2; }
         .form-group label { font-size: 0.85em; font-weight: bold; color: var(--text-light); margin-bottom: 5px; }
         .form-group input, .form-group select { padding: 10px; border: 1px solid #ccc; border-radius: 6px; }
         .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
         .btn-cancel { padding: 10px 20px; background: #e0e0e0; border: none; border-radius: 6px; cursor: pointer; }
         .btn-save { padding: 10px 20px; background: var(--primary-green); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
-        .btn-small { border: 1px solid #ccc; background: #f8f9fa; padding: 6px 12px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 0.85em; margin-right: 6px; }
+        .btn-small { border: 1px solid #ccc; background: #f8f9fa; padding: 6px 10px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 0.82em; margin-right: 4px; }
         .btn-small.danger { background: #dc3545; color: white; border-color: #dc3545; margin-right: 0; }
 
         .hidden { display: none !important; }
@@ -138,6 +149,8 @@
                 <div class="nav-item" id="nav-accesorios" onclick="switchTab('accesorios', this)"><i class="fas fa-box"></i> Accesorios</div>
                 <div class="nav-item" id="nav-trazabilidad" onclick="switchTab('trazabilidad', this)"><i class="fas fa-chart-bar"></i> Trazabilidad</div>
                 <div class="nav-item btn-reporte-acceso" id="nav-reportes" onclick="switchTab('reportes', this)"><i class="fas fa-file-pdf"></i> Reportes Oficiales</div>
+                <div class="nav-item btn-admin-acceso" id="nav-auditoria" onclick="switchTab('auditoria', this)"><i class="fas fa-clipboard-check"></i> Auditoría</div>
+                <div class="nav-item btn-admin-acceso" id="nav-usuarios" onclick="switchTab('usuarios', this)"><i class="fas fa-users-cog"></i> Usuarios</div>
             </div>
         </div>
         <div class="user-profile">
@@ -158,6 +171,7 @@
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
                 <div class="form-group"><label>Código</label><input type="text" id="nuevo-codigo" placeholder="Ej. SEN-UCI-011"></div>
                 <div class="form-group"><label>Nombre del Accesorio</label><input type="text" id="nuevo-nombre" placeholder="Ej. Sensor SpO2"></div>
+                <div class="form-group full-span"><label>Código UDI / GS1 (Opcional)</label><input type="text" id="nuevo-udi" placeholder="Ej. (01)00843997001011(21)SN011"></div>
                 <div class="form-group"><label>Tipo</label>
                     <select id="nuevo-tipo"><option value="Sensor">Sensor</option><option value="Cable">Cable</option><option value="Circuito">Circuito</option><option value="Manguito">Manguito</option></select>
                 </div>
@@ -175,6 +189,7 @@
         <div class="modal-box">
             <h3><i class="fas fa-edit" style="color: #007bff;"></i> Editar Parámetros</h3>
             <div class="form-group"><label>Código</label><input type="text" id="edit-codigo"></div>
+            <div class="form-group"><label>Código UDI / GS1</label><input type="text" id="edit-udi" placeholder="(01)...(21)..."></div>
             <div class="form-group"><label>Nombre</label><input type="text" id="edit-nombre"></div>
             <div class="form-group"><label>Tipo</label><select id="edit-tipo"><option value="Sensor">Sensor</option><option value="Cable">Cable</option><option value="Circuito">Circuito</option><option value="Manguito">Manguito</option></select></div>
             <div class="form-group"><label>Marca / Modelo</label><input type="text" id="edit-marca"></div>
@@ -192,12 +207,46 @@
         </div>
     </div>
 
+    <div id="modal-usuario" class="modal-overlay hidden">
+        <div class="modal-box">
+            <h3 id="modal-usuario-titulo"><i class="fas fa-user-plus" style="color: var(--primary-green);"></i> Nuevo Usuario</h3>
+            <input type="hidden" id="usr-edit-id">
+            <div class="form-group" id="grp-usr-nombre"><label>Nombre Completo</label><input type="text" id="usr-nombre" placeholder="Ej. Ing. Luis Torres"></div>
+            <div class="form-group" id="grp-usr-email"><label>Correo Institucional</label><input type="email" id="usr-email" placeholder="nombre@upch.pe"></div>
+            <div class="form-group"><label id="lbl-usr-password">Contraseña (mín. 8 caracteres)</label><input type="password" id="usr-password" placeholder="••••••••"></div>
+            <div class="form-group"><label>Rol</label>
+                <select id="usr-rol" onchange="ajustarAreaModalUsuario()">
+                    <option value="Administrador">Administrador</option>
+                    <option value="Ingeniero Biomédico">Ingeniero Biomédico</option>
+                    <option value="Practicante">Practicante</option>
+                    <option value="Operador Clínico">Operador Clínico</option>
+                </select>
+            </div>
+            <div class="form-group"><label>Área Asignada (UPSS)</label>
+                <select id="usr-area">
+                    <option value="Todas">Todas</option>
+                    <option value="Almacén Central">Almacén Central</option>
+                    <option value="UCI">UCI</option>
+                    <option value="Emergencia">Emergencia</option>
+                    <option value="Hospitalización">Hospitalización</option>
+                    <option value="Quirófano">Quirófano</option>
+                </select>
+            </div>
+            <div class="form-group hidden" id="grp-usr-activo"><label>Estado de Cuenta</label>
+                <select id="usr-activo">
+                    <option value="true">Activo</option>
+                    <option value="false">Desactivado</option>
+                </select>
+            </div>
+            <div class="modal-actions"><button class="btn-cancel" onclick="cerrarModalUsuario()">Cancelar</button><button class="btn-save" onclick="guardarUsuario()">Guardar</button></div>
+        </div>
+    </div>
+
     <div id="tab-inicio" class="main-content" style="display: block;">
         <div class="header-top"><div><h1>Inicio</h1><p>Resumen general sincronizado en tiempo real</p></div></div>
         <div class="summary-cards">
             <div class="card"><div class="card-icon green"><i class="fas fa-clipboard-list"></i></div><div class="card-info"><h2 id="kpi-registrados">0</h2><span>Accesorios registrados</span></div></div>
             <div class="card"><div class="card-icon orange"><i class="fas fa-cube"></i></div><div class="card-info"><h2 id="kpi-stock-bajo" style="color: #ffc107;">0</h2><span>Stock bajo en almacén</span></div></div>
-            <div class="card"><div class="card-icon blue"><i class="fas fa-exclamation-circle"></i></div><div class="card-info"><h2 id="kpi-inoperativos-home" style="color: #007bff;">0</h2><span>Equipos inoperativos</span></div></div>
         </div>
         <div class="section-box">
             <h3 style="margin-bottom: 15px;">Accesos rápidos</h3>
@@ -210,19 +259,22 @@
     </div>
 
     <div id="tab-accesorios" class="main-content">
-        <div class="header-top"><div><h1>Accesorios</h1><p>Registro y administración de inventario</p></div></div>
+        <div class="header-top">
+            <div><h1>Accesorios</h1><p>Registro, trazabilidad UDI/QR y administración de inventario</p></div>
+            <button type="button" class="btn-fhir" onclick="descargarFhirBundle()"><i class="fas fa-exchange-alt"></i> Exportar HL7 FHIR R4</button>
+        </div>
         <div class="action-bar">
             <div class="btn-primary new" onclick="abrirModal()"><i class="fas fa-plus-circle" style="font-size: 1.5em;"></i><div>Registrar accesorio</div></div>
             <div class="btn-primary" onclick="descargarQRAleatorio()"><i class="fas fa-qrcode" style="color: #007bff; font-size: 1.5em;"></i><div>Generar QR Aleatorio</div></div>
         </div>
         <div class="filters">
-            <input type="text" id="filtro-busqueda" placeholder="Buscar por código o nombre..." onkeyup="aplicarFiltrosYRoles()">
+            <input type="text" id="filtro-busqueda" placeholder="Buscar por código, UDI o nombre..." onkeyup="aplicarFiltrosYRoles()">
             <select id="filtro-tipo" onchange="aplicarFiltrosYRoles()"><option value="Todos">Tipo: Todos</option><option value="Sensor">Sensores</option><option value="Cable">Cables</option><option value="Circuito">Circuitos</option><option value="Manguito">Manguitos</option></select>
             <select id="filtro-estado" onchange="aplicarFiltrosYRoles()"><option value="Todos">Estado: Todos</option><option value="En uso">En uso</option><option value="Almacén">Almacén</option><option value="Inoperativo">Inoperativo</option></select>
             <select id="filtro-ubicacion" onchange="aplicarFiltrosYRoles()"><option value="Todas">Servicio (UPSS): Todas</option><option value="Almacén Central">Almacén Central</option><option value="UCI">UCI</option><option value="Emergencia">Emergencia</option><option value="Hospitalización">Hospitalización</option><option value="Quirófano">Quirófano</option></select>
         </div>
         <table>
-            <thead><tr><th>Código</th><th>Accesorio</th><th>Tipo</th><th>Marca / Modelo</th><th>Ubicación</th><th>Estado</th><th>Acciones</th></tr></thead>
+            <thead><tr><th>Código / UDI</th><th>Accesorio</th><th>Tipo</th><th>Marca / Modelo</th><th>Ubicación</th><th>Estado</th><th>Acciones</th></tr></thead>
             <tbody id="tabla-accesorios"></tbody>
         </table>
     </div>
@@ -230,7 +282,7 @@
     <div id="tab-trazabilidad" class="main-content">
         <div class="header-top"><div><h1>Trazabilidad y KPIs Hospitalarios</h1><p>Indicadores analíticos dinámicos</p></div></div>
         <div class="filters" style="background: #f1f3f5; border-color: #ced4da;">
-            <input type="text" id="traz-filtro-codigo" placeholder="Filtrar KPI por código o nombre..." onkeyup="renderCharts()">
+            <input type="text" id="traz-filtro-codigo" placeholder="Filtrar KPI por código, UDI o nombre..." onkeyup="renderCharts()">
             <select id="traz-filtro-tipo" onchange="renderCharts()"><option value="Todos">Tipo: Todos</option><option value="Sensor">Sensores</option><option value="Cable">Cables</option><option value="Circuito">Circuitos</option><option value="Manguito">Manguitos</option></select>
             <select id="traz-filtro-ubicacion" onchange="renderCharts()"><option value="Todas">Servicio: Todas</option><option value="Almacén Central">Almacén Central</option><option value="UCI">UCI</option><option value="Emergencia">Emergencia</option><option value="Hospitalización">Hospitalización</option><option value="Quirófano">Quirófano</option></select>
         </div>
@@ -253,14 +305,61 @@
 
     <div id="tab-reportes" class="main-content">
         <div class="header-top">
-            <div><h1>Reportes Oficiales</h1><p>Gestión de documentos técnicos clasificados</p></div>
+            <div>
+                <h1>Reportes Oficiales</h1>
+                <p>Gestión de documentos técnicos clasificados <span id="storage-mode-badge" class="badge-pill badge-db" style="margin-left:8px;">Verificando almacenamiento...</span></p>
+            </div>
             <div class="btn-primary new" style="background: #007bff; color: white; border: none; cursor:pointer;" onclick="abrirModalReporteGeneral()">
                 <i class="fas fa-upload"></i> Subir Reporte General
             </div>
         </div>
         <table>
-            <thead><tr><th>ID</th><th>Nombre del Archivo</th><th>Área Asignada</th><th>Tipo Equipo</th><th>Subido por</th><th>Fecha</th><th>Acciones</th></tr></thead>
+            <thead><tr><th>ID</th><th>Nombre del Archivo</th><th>Área Asignada</th><th>Tipo Equipo</th><th>Almacenamiento</th><th>Subido por</th><th>Fecha</th><th>Acciones</th></tr></thead>
             <tbody id="tabla-reportes"></tbody>
+        </table>
+    </div>
+
+    <div id="tab-auditoria" class="main-content">
+        <div class="header-top">
+            <div><h1>Auditoría Inmutable (Audit Trail)</h1><p>Registro cronológico UTC de eventos clínicos, inventario y seguridad</p></div>
+            <button type="button" class="btn-primary" onclick="cargarAuditoria()"><i class="fas fa-sync"></i> Actualizar</button>
+        </div>
+        <div class="filters">
+            <select id="audit-filtro-entidad" onchange="cargarAuditoria()">
+                <option value="Todas">Entidad: Todas</option>
+                <option value="Accesorios">Accesorios</option>
+                <option value="Reportes_Guardados">Reportes</option>
+                <option value="Usuarios">Usuarios</option>
+                <option value="Auth">Autenticación</option>
+            </select>
+            <select id="audit-filtro-accion" onchange="cargarAuditoria()">
+                <option value="Todas">Acción: Todas</option>
+                <option value="CREATE">CREATE</option>
+                <option value="UPDATE">UPDATE</option>
+                <option value="MOVE">MOVE</option>
+                <option value="STATUS_CHANGE">STATUS_CHANGE</option>
+                <option value="SOFT_DELETE">SOFT_DELETE</option>
+                <option value="UPLOAD_REPORT">UPLOAD_REPORT</option>
+                <option value="USER_CREATE">USER_CREATE</option>
+                <option value="USER_UPDATE">USER_UPDATE</option>
+                <option value="LOGIN_SUCCESS">LOGIN_SUCCESS</option>
+                <option value="LOGIN_FAILED">LOGIN_FAILED</option>
+            </select>
+        </div>
+        <table>
+            <thead><tr><th>Fecha UTC</th><th>Usuario</th><th>Acción</th><th>Entidad / ID</th><th>Valor Anterior</th><th>Valor Nuevo</th></tr></thead>
+            <tbody id="tabla-auditoria"></tbody>
+        </table>
+    </div>
+
+    <div id="tab-usuarios" class="main-content">
+        <div class="header-top">
+            <div><h1>Gestión de Usuarios</h1><p>Administración de cuentas, roles y áreas UPSS</p></div>
+            <button type="button" class="btn-primary new" onclick="abrirModalCrearUsuario()"><i class="fas fa-user-plus"></i> Nuevo Usuario</button>
+        </div>
+        <table>
+            <thead><tr><th>ID</th><th>Nombre</th><th>Correo</th><th>Rol</th><th>Área</th><th>Estado</th><th>Acciones</th></tr></thead>
+            <tbody id="tabla-usuarios"></tbody>
         </table>
     </div>
 
@@ -296,7 +395,7 @@
             }
             const respuesta = await fetch(`${API_URL}${path}`, { ...options, headers });
             if (respuesta.status === 401 && path !== "/login") {
-                cerrarSesion(false, "Tu sesión expiró. Inicia sesión nuevamente.");
+                cerrarSesion(false, "Tu sesión expiró o fue revocada. Inicia sesión nuevamente.");
                 throw new Error("Sesión expirada");
             }
             return respuesta;
@@ -346,7 +445,8 @@
                     sessionStorage.setItem(SESSION_KEY, JSON.stringify(usuarioLogueado));
                     await inicializarSesion(usuarioLogueado);
                 } else {
-                    errorBox.innerText = "Credenciales incorrectas. Verifique su correo y contraseña.";
+                    const err = await respuesta.json().catch(() => ({}));
+                    errorBox.innerText = err.detail || "Credenciales incorrectas. Verifique su correo y contraseña.";
                     errorBox.style.display = "block";
                 }
             } catch (error) {
@@ -377,10 +477,32 @@
 
             await cargarAccesoriosDesdeDB();
             await renderCharts();
+            await actualizarEstadoAlmacenamiento();
             if (usuarioNivel >= 2) await cargarReportes();
+            if (usuarioNivel === 3) {
+                await cargarAuditoria();
+                await cargarUsuarios();
+            }
 
             if (syncIntervalId) clearInterval(syncIntervalId);
             syncIntervalId = setInterval(sincronizadorSilencioso, 15000);
+        }
+
+        async function actualizarEstadoAlmacenamiento() {
+            const badge = document.getElementById("storage-mode-badge");
+            if (!badge) return;
+            try {
+                const res = await fetch(`${API_URL}/health`);
+                if (!res.ok) return;
+                const data = await res.json();
+                if (data.storage_mode === "cloudflare_r2") {
+                    badge.className = "badge-pill badge-r2";
+                    badge.innerText = "Cloudflare R2 Activo";
+                } else {
+                    badge.className = "badge-pill badge-db";
+                    badge.innerText = "Modo Fallback PostgreSQL";
+                }
+            } catch (e) {}
         }
 
         function cerrarSesion(limpiarInputs = true, mensaje = "") {
@@ -413,8 +535,9 @@
             const modalRegistro = !document.getElementById("modal-registro").classList.contains("hidden");
             const modalEdicion = !document.getElementById("modal-edicion").classList.contains("hidden");
             const modalReporte = !document.getElementById("modal-reporte").classList.contains("hidden");
+            const modalUsuario = !document.getElementById("modal-usuario").classList.contains("hidden");
 
-            if (!hayMenusAbiertos && !haySelectEnTabla && !modalRegistro && !modalEdicion && !modalReporte) {
+            if (!hayMenusAbiertos && !haySelectEnTabla && !modalRegistro && !modalEdicion && !modalReporte && !modalUsuario) {
                 const indicador = document.getElementById("sync-indicator");
                 indicador.style.opacity = 1;
 
@@ -425,6 +548,9 @@
                     }
                     if (document.getElementById("tab-reportes").style.display === "block" && usuarioNivel >= 2) {
                         await cargarReportes();
+                    }
+                    if (document.getElementById("tab-auditoria").style.display === "block" && usuarioNivel === 3) {
+                        await cargarAuditoria();
                     }
                 } catch (e) {
                     console.error("Error en sincronización periódica:", e);
@@ -443,12 +569,14 @@
                 usuarioAreaAsignada = "Todas";
                 document.getElementById("nav-reportes").style.display = "flex";
                 document.querySelectorAll(".btn-reporte-acceso").forEach(el => el.style.display = "flex");
+                document.querySelectorAll(".btn-admin-acceso").forEach(el => el.style.display = "flex");
                 document.getElementById("filtro-ubicacion").disabled = false;
                 document.getElementById("traz-filtro-ubicacion").disabled = false;
             } else if (rolBD.includes("Practicante") || rolBD.includes("Ingeniero")) {
                 usuarioNivel = 2;
                 document.getElementById("nav-reportes").style.display = "flex";
                 document.querySelectorAll(".btn-reporte-acceso").forEach(el => el.style.display = "flex");
+                document.querySelectorAll(".btn-admin-acceso").forEach(el => el.style.display = "none");
 
                 if (usuarioAreaAsignada !== "Todas") {
                     document.getElementById("filtro-ubicacion").value = usuarioAreaAsignada;
@@ -463,6 +591,7 @@
                 usuarioNivel = 1;
                 document.getElementById("nav-reportes").style.display = "none";
                 document.querySelectorAll(".btn-reporte-acceso").forEach(el => el.style.display = "none");
+                document.querySelectorAll(".btn-admin-acceso").forEach(el => el.style.display = "none");
 
                 document.getElementById("filtro-ubicacion").value = usuarioAreaAsignada;
                 document.getElementById("filtro-ubicacion").disabled = usuarioAreaAsignada !== "Todas";
@@ -493,7 +622,8 @@
                 if (texto !== "") {
                     const coincideNombre = (acc.nombre || "").toLowerCase().includes(texto);
                     const coincideCodigo = (acc.codigo || "").toLowerCase().includes(texto);
-                    if (!coincideNombre && !coincideCodigo) return false;
+                    const coincideUdi = (acc.codigo_udi || "").toLowerCase().includes(texto);
+                    if (!coincideNombre && !coincideCodigo && !coincideUdi) return false;
                 }
                 return true;
             });
@@ -501,7 +631,6 @@
             dibujarTabla(listaFiltrada);
             document.getElementById("kpi-registrados").innerText = listaFiltrada.length;
             document.getElementById("kpi-stock-bajo").innerText = listaFiltrada.filter(a => a.cantidad < 3 && a.estado === "Almacén").length;
-            document.getElementById("kpi-inoperativos-home").innerText = listaFiltrada.filter(a => a.estado === "Inoperativo").length;
         }
 
         function dibujarTabla(datos) {
@@ -516,13 +645,15 @@
                 const col = acc.estado === "Almacén" ? "#28a745" : (acc.estado === "En uso" ? "#007bff" : "#dc3545");
                 const tr = document.createElement("tr");
                 tr.dataset.codigo = acc.codigo;
+                tr.dataset.udi = acc.codigo_udi || "";
+                const udiHtml = acc.codigo_udi ? `<span class="udi-sub">UDI: ${escapeHtml(acc.codigo_udi)}</span>` : "";
                 const opcionesNivel2 = usuarioNivel >= 2
                     ? `<div onclick="abrirModalReporteAccesorio(this)"><i class="fas fa-file-pdf" style="color: #dc3545;"></i> Subir Reporte</div>
-                       <div class="delete-btn" onclick="eliminarFila(this)"><i class="fas fa-trash-alt"></i> Eliminar</div>`
+                       <div class="delete-btn" onclick="eliminarFila(this)"><i class="fas fa-trash-alt"></i> Dar de Baja</div>`
                     : "";
 
                 tr.innerHTML = `
-                    <td><b>${escapeHtml(acc.codigo)}</b></td>
+                    <td><b>${escapeHtml(acc.codigo)}</b>${udiHtml}</td>
                     <td>${escapeHtml(acc.nombre)}</td>
                     <td>${escapeHtml(acc.tipo)}</td>
                     <td>${escapeHtml(acc.marca_modelo || "N/A")}</td>
@@ -545,6 +676,7 @@
 
         async function guardarNuevoAccesorio() {
             const codigo = document.getElementById("nuevo-codigo").value.trim();
+            const codigo_udi = document.getElementById("nuevo-udi").value.trim();
             const nombre = document.getElementById("nuevo-nombre").value.trim();
             const tipo = document.getElementById("nuevo-tipo").value;
             const marca = document.getElementById("nuevo-marca").value.trim() || "N/A";
@@ -560,10 +692,11 @@
                 const res = await apiFetch("/accesorios", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ codigo, nombre, tipo, marca_modelo: marca, cantidad, ubicacion })
+                    body: JSON.stringify({ codigo, codigo_udi, nombre, tipo, marca_modelo: marca, cantidad, ubicacion })
                 });
                 if (res.ok) {
                     document.getElementById("nuevo-codigo").value = "";
+                    document.getElementById("nuevo-udi").value = "";
                     document.getElementById("nuevo-nombre").value = "";
                     document.getElementById("nuevo-marca").value = "";
                     document.getElementById("nuevo-cantidad").value = "1";
@@ -595,6 +728,7 @@
             const fila = btnElement.closest("tr");
             codigoAntiguoAEditar = fila.dataset.codigo;
             document.getElementById("edit-codigo").value = codigoAntiguoAEditar;
+            document.getElementById("edit-udi").value = fila.dataset.udi || "";
             document.getElementById("edit-nombre").value = fila.cells[1].innerText.trim();
             document.getElementById("edit-tipo").value = fila.cells[2].innerText.trim();
             document.getElementById("edit-marca").value = fila.cells[3].innerText.trim();
@@ -604,6 +738,7 @@
 
         async function guardarEdicionAccesorio() {
             const nuevoCodigo = document.getElementById("edit-codigo").value.trim();
+            const nuevoUdi = document.getElementById("edit-udi").value.trim();
             const nuevoNombre = document.getElementById("edit-nombre").value.trim();
             const nuevoTipo = document.getElementById("edit-tipo").value;
             const nuevoMarca = document.getElementById("edit-marca").value.trim() || "N/A";
@@ -618,6 +753,7 @@
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
                         nuevo_codigo: nuevoCodigo,
+                        nuevo_udi: nuevoUdi,
                         nuevo_nombre: nuevoNombre,
                         nuevo_tipo: nuevoTipo,
                         nuevo_marca_modelo: nuevoMarca
@@ -645,7 +781,7 @@
         async function eliminarFila(btn) {
             const fila = btn.closest("tr");
             const codigo = fila.dataset.codigo;
-            if (!confirm(`¿Eliminar permanentemente ${codigo}?`)) return;
+            if (!confirm(`¿Dar de baja ${codigo}? El evento quedará registrado en la auditoría.`)) return;
             try {
                 const res = await apiFetch(`/accesorios/${encodeURIComponent(codigo)}`, { method: "DELETE" });
                 if (res.ok) {
@@ -653,7 +789,7 @@
                     await renderCharts();
                 } else {
                     const err = await res.json();
-                    alert(`No se pudo eliminar: ${err.detail}`);
+                    alert(`No se pudo dar de baja: ${err.detail}`);
                 }
             } catch (e) {
                 alert("Error conectando con el servidor.");
@@ -775,11 +911,35 @@
             document.body.removeChild(link);
         }
 
+        async function descargarFhirBundle() {
+            try {
+                const res = await apiFetch(`/fhir/Device?ubicacion=${encodeURIComponent(usuarioAreaAsignada)}`);
+                if (!res.ok) {
+                    alert("No se pudo exportar el Bundle FHIR.");
+                    return;
+                }
+                const bundle = await res.json();
+                const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: "application/fhir+json" });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement("a");
+                link.href = url;
+                link.download = "cmch_fhir_r4_devices.json";
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+            } catch (e) {
+                alert("Error conectando con el servidor FHIR.");
+            }
+        }
+
         function switchTab(tabId, element) {
             document.querySelectorAll(".main-content").forEach(tab => tab.style.display = "none");
             document.querySelectorAll(".nav-item").forEach(nav => nav.classList.remove("active"));
             document.getElementById("tab-" + tabId).style.display = "block";
             if (element) element.classList.add("active");
+            if (tabId === "auditoria" && usuarioNivel === 3) cargarAuditoria();
+            if (tabId === "usuarios" && usuarioNivel === 3) cargarUsuarios();
         }
 
         async function renderCharts() {
@@ -917,7 +1077,8 @@
             try {
                 const res = await apiFetch("/reportes/subir", { method: "POST", body: formData });
                 if (res.ok) {
-                    alert("Documento guardado con éxito.");
+                    const data = await res.json();
+                    alert(`Documento guardado en ${data.storage === "cloudflare_r2" ? "Cloudflare R2" : "PostgreSQL"}.`);
                     cerrarModalReporte();
                     if (usuarioNivel >= 2) {
                         await cargarReportes();
@@ -941,7 +1102,7 @@
                 const tbody = document.getElementById("tabla-reportes");
                 tbody.innerHTML = "";
                 if (reportes.length === 0) {
-                    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#666;">Aún no hay reportes registrados para tu área.</td></tr>`;
+                    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:#666;">Aún no hay reportes registrados para tu área.</td></tr>`;
                     return;
                 }
 
@@ -949,20 +1110,27 @@
                     const icon = rep.formato === "pdf"
                         ? '<i class="fas fa-file-pdf" style="color:red;"></i>'
                         : '<i class="fas fa-file-word" style="color:blue;"></i>';
+                    const storageBadge = rep.storage_backend === "cloudflare_r2"
+                        ? '<span class="badge-pill badge-r2">R2</span>'
+                        : '<span class="badge-pill badge-db">BD</span>';
+                    const hashLine = rep.sha256_hash
+                        ? `<span class="udi-sub" title="${escapeHtml(rep.sha256_hash)}">SHA256: ${escapeHtml(rep.sha256_hash.slice(0, 12))}...</span>`
+                        : "";
 
                     const tr = document.createElement("tr");
                     tr.dataset.id = String(Number(rep.id));
                     tr.dataset.nombre = rep.nombre_original || `reporte_${rep.id}`;
                     tr.innerHTML = `
                         <td>${escapeHtml(rep.id)}</td>
-                        <td>${icon} ${escapeHtml(rep.nombre_original)}</td>
+                        <td>${icon} ${escapeHtml(rep.nombre_original)}${hashLine}</td>
                         <td><b>${escapeHtml(rep.ubicacion)}</b></td>
                         <td>${escapeHtml(rep.tipo_accesorio)}</td>
+                        <td>${storageBadge}</td>
                         <td>${escapeHtml(rep.subido_por || "Sistema")}</td>
                         <td>${escapeHtml(rep.fecha)}</td>
                         <td>
                             <button type="button" class="btn-small" onclick="descargarReporte(this)">Descargar</button>
-                            <button type="button" class="btn-small danger" onclick="eliminarReporte(${Number(rep.id)})"><i class="fas fa-trash"></i> Eliminar</button>
+                            <button type="button" class="btn-small danger" onclick="eliminarReporte(${Number(rep.id)})"><i class="fas fa-trash"></i> Archivar</button>
                         </td>
                     `;
                     tbody.appendChild(tr);
@@ -998,14 +1166,176 @@
         }
 
         async function eliminarReporte(reporteId) {
-            if (!confirm("¿Estás seguro de eliminar permanentemente este documento del servidor?")) return;
+            if (!confirm("¿Archivar este documento? La acción quedará registrada en la auditoría.")) return;
             try {
                 const respuesta = await apiFetch(`/reportes/${reporteId}`, { method: "DELETE" });
                 if (respuesta.ok) {
                     await cargarReportes();
                 } else {
                     const err = await respuesta.json();
-                    alert(`No se pudo eliminar el reporte: ${err.detail || ""}`);
+                    alert(`No se pudo archivar el reporte: ${err.detail || ""}`);
+                }
+            } catch (e) {
+                alert("Error conectando al servidor.");
+            }
+        }
+
+        async function cargarAuditoria() {
+            if (usuarioNivel !== 3) return;
+            const entidad = document.getElementById("audit-filtro-entidad").value;
+            const accion = document.getElementById("audit-filtro-accion").value;
+            try {
+                const res = await apiFetch(`/auditoria?entidad=${encodeURIComponent(entidad)}&accion=${encodeURIComponent(accion)}&limit=80`);
+                if (!res.ok) return;
+                const logs = await res.json();
+                const tbody = document.getElementById("tabla-auditoria");
+                tbody.innerHTML = "";
+                if (logs.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#666;">Sin eventos para los filtros seleccionados.</td></tr>`;
+                    return;
+                }
+                logs.forEach(item => {
+                    const tr = document.createElement("tr");
+                    const prevText = item.valor_anterior ? JSON.stringify(item.valor_anterior) : "—";
+                    const nextText = item.valor_nuevo ? JSON.stringify(item.valor_nuevo) : "—";
+                    tr.innerHTML = `
+                        <td>${escapeHtml(item.fecha_utc)}</td>
+                        <td><b>${escapeHtml(item.usuario_nombre)}</b><span class="udi-sub">${escapeHtml(item.usuario_rol)}</span></td>
+                        <td><span class="badge-pill badge-db">${escapeHtml(item.accion)}</span></td>
+                        <td>${escapeHtml(item.entidad)}<span class="udi-sub">${escapeHtml(item.registro_id)}</span></td>
+                        <td><div class="audit-json">${escapeHtml(prevText)}</div></td>
+                        <td><div class="audit-json">${escapeHtml(nextText)}</div></td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (e) {
+                console.error("Error cargando auditoría:", e);
+            }
+        }
+
+        async function cargarUsuarios() {
+            if (usuarioNivel !== 3) return;
+            try {
+                const res = await apiFetch("/usuarios");
+                if (!res.ok) return;
+                const usuarios = await res.json();
+                const tbody = document.getElementById("tabla-usuarios");
+                tbody.innerHTML = "";
+                usuarios.forEach(u => {
+                    const tr = document.createElement("tr");
+                    tr.dataset.usuario = JSON.stringify(u);
+                    const badge = u.activo
+                        ? '<span class="badge-pill badge-ok">Activo</span>'
+                        : '<span class="badge-pill badge-off">Inactivo</span>';
+                    tr.innerHTML = `
+                        <td>${escapeHtml(u.id)}</td>
+                        <td><b>${escapeHtml(u.nombre)}</b></td>
+                        <td>${escapeHtml(u.email)}</td>
+                        <td>${escapeHtml(u.rol)}</td>
+                        <td>${escapeHtml(u.area_asignada)}</td>
+                        <td>${badge}</td>
+                        <td><button type="button" class="btn-small" onclick="abrirModalEditarUsuario(this)">Gestionar</button></td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (e) {
+                console.error("Error cargando usuarios:", e);
+            }
+        }
+
+        function ajustarAreaModalUsuario() {
+            const rol = document.getElementById("usr-rol").value;
+            const areaSel = document.getElementById("usr-area");
+            if (rol === "Administrador") {
+                areaSel.value = "Todas";
+                areaSel.disabled = true;
+            } else {
+                areaSel.disabled = false;
+            }
+        }
+
+        function abrirModalCrearUsuario() {
+            document.getElementById("modal-usuario-titulo").innerHTML = '<i class="fas fa-user-plus" style="color: var(--primary-green);"></i> Nuevo Usuario';
+            document.getElementById("usr-edit-id").value = "";
+            document.getElementById("grp-usr-nombre").classList.remove("hidden");
+            document.getElementById("grp-usr-email").classList.remove("hidden");
+            document.getElementById("grp-usr-activo").classList.add("hidden");
+            document.getElementById("lbl-usr-password").innerText = "Contraseña (mín. 8 caracteres)";
+            document.getElementById("usr-nombre").value = "";
+            document.getElementById("usr-email").value = "";
+            document.getElementById("usr-password").value = "";
+            document.getElementById("usr-rol").value = "Ingeniero Biomédico";
+            document.getElementById("usr-area").value = "UCI";
+            ajustarAreaModalUsuario();
+            document.getElementById("modal-usuario").classList.remove("hidden");
+        }
+
+        function abrirModalEditarUsuario(btn) {
+            const u = JSON.parse(btn.closest("tr").dataset.usuario);
+            document.getElementById("modal-usuario-titulo").innerHTML = `<i class="fas fa-user-cog" style="color: #007bff;"></i> Gestionar: ${escapeHtml(u.nombre)}`;
+            document.getElementById("usr-edit-id").value = String(u.id);
+            document.getElementById("grp-usr-nombre").classList.add("hidden");
+            document.getElementById("grp-usr-email").classList.add("hidden");
+            document.getElementById("grp-usr-activo").classList.remove("hidden");
+            document.getElementById("lbl-usr-password").innerText = "Nueva Contraseña (opcional)";
+            document.getElementById("usr-password").value = "";
+            document.getElementById("usr-rol").value = u.rol;
+            document.getElementById("usr-area").value = u.area_asignada;
+            document.getElementById("usr-activo").value = u.activo ? "true" : "false";
+            ajustarAreaModalUsuario();
+            document.getElementById("modal-usuario").classList.remove("hidden");
+        }
+
+        function cerrarModalUsuario() {
+            document.getElementById("modal-usuario").classList.add("hidden");
+        }
+
+        async function guardarUsuario() {
+            const editId = document.getElementById("usr-edit-id").value;
+            const rol = document.getElementById("usr-rol").value;
+            const area_asignada = document.getElementById("usr-area").value;
+            const password = document.getElementById("usr-password").value;
+
+            try {
+                let res;
+                if (!editId) {
+                    const nombre = document.getElementById("usr-nombre").value.trim();
+                    const email = document.getElementById("usr-email").value.trim();
+                    if (!nombre || !email || password.length < 8) {
+                        alert("Completa nombre, correo y contraseña (mínimo 8 caracteres).");
+                        return;
+                    }
+                    res = await apiFetch("/usuarios", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ nombre, email, password, rol, area_asignada })
+                    });
+                } else {
+                    const payload = {
+                        rol,
+                        area_asignada,
+                        activo: document.getElementById("usr-activo").value === "true"
+                    };
+                    if (password) {
+                        if (password.length < 8) {
+                            alert("La nueva contraseña debe tener al menos 8 caracteres.");
+                            return;
+                        }
+                        payload.password = password;
+                    }
+                    res = await apiFetch(`/usuarios/${editId}`, {
+                        method: "PATCH",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(payload)
+                    });
+                }
+
+                if (res.ok) {
+                    cerrarModalUsuario();
+                    await cargarUsuarios();
+                } else {
+                    const err = await res.json();
+                    alert(`Error: ${err.detail || "No se pudo guardar el usuario"}`);
                 }
             } catch (e) {
                 alert("Error conectando al servidor.");
